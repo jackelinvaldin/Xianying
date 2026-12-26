@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>显影</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191919'/%3E%3Crect x='5' y='9' width='10' height='14' rx='1.5' fill='%23ff5a36'/%3E%3Crect x='17' y='9' width='10' height='14' rx='1.5' fill='none' stroke='%23ff5a36' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-phase="empty">
+<svg hidden>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 4H5v17h14V4h-4M9 2.8h6v3H9zM8.5 11h7M8.5 15h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7.5 5v14M16.5 5v14" stroke-width="3.4"/></symbol>
+  <symbol id="i-again" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M9 17V6l10-2v11"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17v.4"/></symbol>
+</svg>
+
+<header>
+  <strong class="mark"><i></i><i></i>显影</strong>
+  <span id="title"></span>
+  <button class="ghost" id="copy-spec"><svg><use href="#i-copy"/></svg>复制源码要求</button>
+  <button class="ghost only-open" id="change"><svg><use href="#i-file"/></svg>换一个动画</button>
+</header>
+
+<!-- 起始页 -->
+<main id="home">
+  <section id="gate">
+    <canvas id="develop" aria-hidden="true"></canvas>
+    <div class="gate-text">
+      <h1 id="gate-title">把动画源码拖进来</h1>
+      <p id="gate-sub">支持 HTML 文件、整个文件夹、ZIP 压缩包和单独的 SVG。</p>
+      <div class="row">
+        <button class="main" id="pick-file"><svg><use href="#i-file"/></svg>选择文件</button>
+        <button class="plain" id="pick-folder"><svg><use href="#i-folder"/></svg>选择文件夹</button>
+        <button class="plain" id="pick-paste"><svg><use href="#i-paste"/></svg>粘贴源码</button>
+      </div>
+    </div>
+    <div class="loading" aria-hidden="true"></div>
+  </section>
+  <aside>
+    <section>
+      <h2>还没有源码？</h2>
+      <p>先复制这份要求发给 Claude，在末尾写上想要的内容。拿到的 HTML 就能直接放进来渲染。</p>
+      <button class="plain" id="copy-spec2"><svg><use href="#i-copy"/></svg>复制源码要求</button>
+    </section>
+    <section id="recent" hidden><h2>最近的成片</h2><ul></ul></section>
+  </aside>
+</main>
+
+<!-- 工作台 -->
+<main id="desk">
+  <section id="stage">
+    <div id="screen"><iframe id="live" title="动画预览" sandbox="allow-scripts allow-same-origin" allow="autoplay"></iframe><canvas id="proof"></canvas><video id="film" controls playsinline></video></div>
+    <div id="notice" hidden><svg><use href="#i-warn"/></svg><p></p><button class="link" id="notice-copy"></button><button class="icon" id="notice-close" aria-label="关闭提示"><svg><use href="#i-close"/></svg></button></div>
+  </section>
+
+  <section id="bench">
+    <div id="transport">
+      <button class="icon big" id="play" aria-label="播放预览"><svg><use href="#i-play"/></svg></button>
+      <span class="clock"><b id="now">0:00.0</b><span id="all"></span></span>
+      <span id="hint"></span>
+    </div>
+    <div id="progress" role="status">
+      <span class="clock"><b id="percent">0%</b></span>
+      <span id="facts"></span>
+      <button class="plain" id="cancel">取消渲染</button>
+    </div>
+    <div id="finish">
+      <div><strong id="done-name"></strong><span id="done-facts"></span></div>
+      <button class="plain" id="reveal"><svg><use href="#i-folder"/></svg>打开所在文件夹</button>
+      <button class="plain" id="watch"><svg><use href="#i-play"/></svg>用播放器打开</button>
+      <button class="plain" id="back"><svg><use href="#i-again"/></svg>返回预览</button>
+    </div>
+    <div id="chapters"></div>
+    <div id="strip">
+      <div id="cells"></div>
+      <div class="veil left"></div><div class="veil right"></div>
+      <button class="grip" id="g-start" role="slider" aria-label="导出起点"></button>
+      <button class="grip" id="g-end" role="slider" aria-label="导出终点"></button>
+      <i id="head"></i>
+    </div>
+  </section>
+
+  <aside id="panel">
+    <form id="form">
+      <div class="field"><span class="label">画面比例</span><div class="seg" data-key="ratio">
+        <button type="button" data-v="16:9"><i style="--r:16/9"></i>16:9</button><button type="button" data-v="9:16"><i style="--r:9/16"></i>9:16</button><button type="button" data-v="1:1"><i style="--r:1"></i>1:1</button><button type="button" data-v="4:3"><i style="--r:4/3"></i>4:3</button></div></div>
+      <div class="field"><span class="label">清晰度<em id="pixels"></em></span><div class="seg" data-key="res"></div></div>
+      <div class="field"><span class="label">每秒帧数</span><div class="seg" data-key="fps"></div></div>
+      <div class="field"><span class="label">格式</span><div class="seg" data-key="format"><button type="button" data-v="mp4">MP4 视频</button><button type="button" data-v="gif">GIF 动图</button><button type="button" data-v="png">PNG 序列</button></div><p class="tip" id="format-tip"></p></div>
+      <div class="field mp4"><span class="label">画质</span><div class="seg" data-key="quality"><button type="button" data-v="small">小体积</button><button type="button" data-v="high">高</button><button type="button" data-v="max">最高</button></div><p class="tip" id="quality-tip"></p></div>
+      <div class="field"><label class="label" for="range">导出范围</label><select id="range"></select>
+        <div class="pair"><label>从<input id="from" inputmode="decimal" autocomplete="off"></label><label>到<input id="to" inputmode="decimal" autocomplete="off"></label></div></div>
+      <div class="field plain-only"><label class="label" for="length">动画时长（秒）</label><input id="length" type="number" min="0.1" max="7200" step="0.1"><p class="tip" id="length-tip"></p></div>
+      <div class="field mp4"><span class="label">配音或音乐</span>
+        <button type="button" class="wide" id="audio"><svg><use href="#i-sound"/></svg><span>选择音频文件</span></button>
+        <div id="audio-more" hidden><label>音量<input id="volume" type="range" min="0" max="1.5" step="0.05" value="1"></label><button type="button" class="link" id="audio-off">移除</button></div></div>
+      <details><summary>更多设置</summary>
+        <div class="field"><span class="label">文字与元素大小</span><div class="seg" data-key="big"><button type="button" data-v="0">标准</button><button type="button" data-v="1">放大</button></div><p class="tip">画面里的字偏小时选“放大”。</p></div>
+        <div class="field"><label class="label" for="hide">隐藏元素</label><input id="hide" placeholder="例如 .controls, #bar" spellcheck="false" autocomplete="off"><p class="tip">填写 CSS 选择器，导出时不显示这些元素。</p></div>
+      </details>
+      <div class="field"><label class="label" for="name">文件名</label><input id="name" maxlength="80" autocomplete="off"></div>
+      <div class="field"><span class="label">保存到</span><button type="button" class="wide" id="out" title="更改保存位置"><svg><use href="#i-folder"/></svg><span></span></button></div>
+    </form>
+    <footer><p id="estimate"></p><button class="main" id="go">开始渲染</button></footer>
+  </aside>
+</main>
+
+<dialog id="paste"><form method="dialog"><h2>粘贴源码</h2><textarea id="code" spellcheck="false" aria-label="动画源码" placeholder="把 Claude 给出的完整 HTML 粘贴到这里"></textarea><div class="row"><button class="main" id="paste-ok" value="ok">载入动画</button><button class="plain" value="no">取消</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="f-file" accept=".html,.htm,.svg,.zip" hidden><input type="file" id="f-folder" webkitdirectory hidden><input type="file" id="f-audio" accept="audio/*" hidden>
+<script src="/app.js"></script>
+</body>
+</html>

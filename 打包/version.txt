@@ -1,0 +1,1 @@
+VSVersionInfo(ffi=FixedFileInfo(filevers=(1,0,0,0),prodvers=(1,0,0,0)),kids=[StringFileInfo([StringTable('080404b0',[StringStruct('FileDescription','显影'),StringStruct('ProductName','显影'),StringStruct('FileVersion','1.0.0'),StringStruct('ProductVersion','1.0.0'),StringStruct('OriginalFilename','Xianying.exe')])]),VarFileInfo([VarStruct('Translation',[2052,1200])])])

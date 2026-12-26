@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星海航行</title>
+<style>
+  html,body,canvas{width:100%;height:100%;margin:0;display:block;overflow:hidden;background:#07152b}
+</style>
+<canvas aria-label="飞船掠过山谷，向橘金色的环形行星飞去"></canvas>
+<script>
+'use strict'
+const canvas = document.querySelector('canvas')
+const g = canvas.getContext('2d', {alpha:false})
+const {PI, sin, cos, abs} = Math
+const duration = 12
+const chapters = [{t:0,name:'启航'}, {t:4,name:'穿越山谷'}, {t:8,name:'飞向星环'}]
+
+// 所有坐标以 1920 × 1080 为基准。固定种子让星空和山体不随播放顺序改变。
+function random(seed) {
+  return () => ((seed = Math.imul(1664525,seed) + 1013904223 >>> 0) / 4294967296)
+}
+function gradient(stops, ...points) {
+  const fill = points.length === 4 ? g.createLinearGradient(...points) : g.createRadialGradient(...points)
+  for (const [i,c] of stops) fill.addColorStop(i,c)
+  return fill
+}
+function circle(x,y,r,fill) {
+  g.fillStyle=fill
+  g.beginPath()
+  g.arc(x,y,r,0,2*PI)
+  g.fill()
+}
+function shape(fill,...points) {
+  g.fillStyle=fill
+  g.beginPath()
+  for (let i=0;i<points.length;i+=2) g.lineTo(points[i],points[i+1])
+  g.closePath()
+  g.fill()
+}
+function spark(x,y,r,c) {
+  shape(c,x-r,y,x-r*.17,y-r*.17,x,y-r*1.45,x+r*.17,y-r*.17,
+    x+r,y,x+r*.17,y+r*.17,x,y+r*1.45,x-r*.17,y+r*.17)
+}
+function sky(t) {
+  g.fillStyle=gradient([[0,'#060e27'],[.3,'#103864'],[.58,'#278ba5'],[.72,'#74c9bf'],
+    [.81,'#ffda86'],[1,'#e45b42']],0,0,0,1080)
+  g.fillRect(0,0,1920,1080)
+  const rng=random(199)
+  for(let i=0;i<580;i++) {
+    const x=(rng()*2030+2030-5*t)%2030
+    const y=rng()*765
+    const r=.6+2.4*Math.pow(rng(),7)
+    g.globalAlpha=(.74+.26*sin(t*2.5+i))*(1-y/920)
+    circle(x,y,r,'#ffefd3')
+    if (i%22===0) spark(x,y,5+r*2,'#fff9d5')
+  }
+  g.globalAlpha=1
+  for(let i=0;i<5;i++) {
+    const f=(t+i*2.75)%6/6
+    const x=2180-2750*f, y=70+i*93+f*425
+    shape(gradient([[0,'#fff6d6'],[1,'#fff6d600']],x,y,x+250,y-94),x,y,x+250,y-94,x+6,y+1)
+    circle(x,y,2.5,'#fff4df')
+  }
+}
+
+function ring(front) {
+  for(const [r,w,c] of [[455,2,'#ffab75'],[473,8,'#ffd080'],[490,16,'#ff984e'],
+    [513,23,'#ffda8b'],[532,5,'#fff5ba'],[548,5,'#ff9c64'],[567,2,'#ffdfba']]) {
+    g.strokeStyle=c
+    g.lineWidth=w
+    g.beginPath()
+    g.ellipse(0,0,r,r*.185,0,front?0:PI,front?PI:2*PI)
+    g.stroke()
+  }
+}
+function planet(t) {
+  g.save()
+  g.translate(1410-10*t,415-30*cos(t*.45))
+  g.rotate(-.34)
+  const scale=1+.03*(t-5)
+  g.scale(scale,scale)
+  circle(0,0,500,gradient([[0,'#ffb95066'],[.6,'#ff9b5644'],[1,'#ff7f3400']],0,0,0,0,0,500))
+  ring(false)
+  circle(0,0,306,gradient([[0,'#fff8c2'],[.25,'#ffbe50'],[.6,'#ff6c35'],[1,'#d34242']],-220,-245,210,155))
+  g.save()
+  g.clip()
+  const rng=random(752)
+  for(let i=0;i<85;i++) {
+    const x=(rng()*900+9*t)%900-550, y=680*rng()-360
+    const w=50+rng()*530, h=1+28*rng()**4
+    g.fillStyle=i%3===0?'#ae30274d':'#fff4ad50'
+    g.beginPath()
+    g.moveTo(x,y)
+    g.quadraticCurveTo(x+w*.5,y+40+h,x+w,y-15)
+    g.quadraticCurveTo(x+w*.5,y+40-h,x,y)
+    g.fill()
+  }
+  circle(0,0,311,gradient([[0,'#fff69100'],[.5,'#ffca5500'],[.79,'#a4213640'],
+    [.92,'#641f40b0'],[1,'#321d40e8']],-205,-192,0,-205,-192,564))
+  g.restore()
+  ring(true)
+  g.restore()
+  const mx=1005-16*t, my=185+54*sin(t*.65)
+  circle(mx,my,46,gradient([[0,'#ffefb8'],[.28,'#e7c681'],[.58,'#829b9f'],[1,'#20345c']],mx-27,my-30,mx+20,my+18))
+}
+
+// 用折线生成有受光面的山脊。前景的位移比远景大。
+function ridge(seed,dx,base,range,body,light) {
+  const rng=random(seed)
+  const profile=[]
+  for(let i=-6;i<30;i++) {
+    const x=i*105+dx
+    const y=base+range*(.72*sin(i*1.43)+.5*rng())+95*cos((x-960)/350)
+    profile.push([x,y])
+  }
+  shape(body,-900,1240,...profile.flat(),3200,1240)
+  for(let i=1;i<profile.length-1;i++) {
+    const [x,y]=profile[i], [b,h]=profile[i+1]
+    if(y<h) {
+      shape(light,x,y,b,h,b+60,h+100,x+29,y+57,x+33,y+87)
+      shape(light,x+12,y+40,x+92,h+148,x+42,y+65)
+    }
+  }
+}
+function valley(t) {
+  const rng=random(18)
+  for(let i=0;i<33;i++) {
+    const x=rng()*2350-200-20*t, y=650+rng()*188
+    shape('#fff3b668',x-190,y+2,x+116,y-2,x+220,y+4,x,y+4)
+  }
+  ridge(44,-8*t,791,64,'#45899a','#fbd390')
+  ridge(33,-18*t,841,89,'#225574','#ea8a51')
+  g.fillStyle=gradient([[0,'#ffe095'],[1,'#3393a2']],0,890,0,1080)
+  g.fillRect(0,897,1920,190)
+  for(let i=0;i<120;i++) {
+    const x=rng()*1920,y=897+rng()*183
+    g.fillStyle=i%3?'#ffde9f':'#d78561'
+    g.fillRect(x,y,80*rng(),2+sin(t*2+i))
+  }
+  for(const side of [0,1]) {
+    g.save()
+    if(side){g.translate(1920,0);g.scale(-1,1)}
+    const drift=(side?1:-1)*50*sin(t*.38)
+    g.translate(drift,side?-70:0)
+    shape('#15324e',-100,563,78,653,154,664,252,795,330,758,510,884,599,865,761,936,
+      969,951,333,989,-100,1110)
+    shape('#ff9855',78,653,154,664,252,795,179,739,192,769,122,695)
+    shape('#f57344',330,758,510,884,426,850,445,879)
+    shape('#081a35',-120,787,173,899,294,893,339,934,532,971,617,968,852,1021,
+      672,1051,887,1155,-120,1200)
+    g.restore()
+  }
+}
+function rocket(t) {
+  const x=220+130*t,y=753-31*t-1.35*t*t
+  g.save()
+  g.translate(x,y)
+  g.rotate(Math.atan2(-31-2.7*t,130))
+  const s=1.1-.004*(t-4)**2
+  g.scale(s,s)
+  const tail=470+32*sin(19*t)
+  const plume=gradient([[0,'#fffad5'],[.18,'#ffb449'],[.58,'#ff613fba'],[1,'#ff865000']],-43,0,-tail,0)
+  shape(plume,-56,-8,-tail,-40,-60,8)
+  shape('#ffcf76',-74,-2,-260,-6,-78,4)
+  shape('#f3592f',17,-5,-52,-48,-76,-48,-59,-9)
+  shape('#102b4d',108,0,-13,-23,-63,-17,-85,0,-63,16,-18,20)
+  shape('#fff6d5',108,0,-8,-22,-58,-16,-71,0)
+  shape('#ff7339',108,0,50,-11,56,-1)
+  shape('#0887a1',47,-6,-6,-19,-33,-14,0,-6)
+  shape('#cbe9cf',14,-3,-35,40,-79,47,-46,4)
+  shape('#ed5229',14,-3,-53,53,-87,56,-47,25)
+  shape('#fff2bf',-50,20,-85,24,-87,31,-44,27)
+  circle(-84,0,8,'#fff5b3')
+  g.restore()
+}
+function title() {
+  g.fillStyle='#fff4d7'
+  g.font='900 156px "Microsoft YaHei", "PingFang SC", sans-serif'
+  for (const [i,c] of [...'星海航行'].entries()) g.fillText(c,143+i*171,375)
+  g.fillStyle='#ffca76'
+  g.font='bold 32px Arial,sans-serif'
+  for(const [i,c] of [...'STELLAR VOYAGE'].entries()) g.fillText(c,154+i*35,450)
+  g.fillRect(668,437,86,3)
+  spark(782,438,13,'#ffca76')
+}
+function draw(t) {
+  const w=Math.round(innerWidth*devicePixelRatio),h=Math.round(innerHeight*devicePixelRatio)
+  if(canvas.width!==w||canvas.height!==h) {canvas.width=w;canvas.height=h}
+  g.setTransform(w/1920,0,0,h/1080,0,0)
+  sky(t)
+  planet(t)
+  valley(t)
+  rocket(t)
+  title()
+}
+let frame=0, current=0, playing=true
+const startTime=performance.now()
+function tick(now) {
+  if(!playing) return
+  current=((now-startTime)/1000)%duration
+  draw(current)
+  frame=requestAnimationFrame(tick)
+}
+window.__render={
+  duration,chapters,ready:document.fonts.ready,
+  start(){playing=false;cancelAnimationFrame(frame)},
+  seek(t){current=t;draw(t)}
+}
+addEventListener('resize',()=>draw(current))
+draw(0)
+frame=requestAnimationFrame(tick)
+</script>
+</html>
